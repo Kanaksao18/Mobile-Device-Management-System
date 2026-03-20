@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
 import LoadingSpinner from '../components/LoadingSpinner'
-import Pagination from '../components/Pagination'
 
 function DevicesPage() {
   const [loading, setLoading] = useState(true)
   const [devices, setDevices] = useState([])
   const [search, setSearch] = useState('')
   const [region, setRegion] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
-  const [totalItems, setTotalItems] = useState(0)
+  const [error, setError] = useState('')
 
-  const fetchDevices = async (currentPage, currentPageSize, currentSearch, currentRegion) => {
+  const fetchDevices = async (currentSearch, currentRegion) => {
     setLoading(true)
     try {
       const params = {
-        page: currentPage - 1,
-        size: currentPageSize,
         sortBy: 'lastOpenTime',
         sortDir: 'desc',
       }
@@ -30,11 +25,14 @@ function DevicesPage() {
       const response = await api.get('/api/device', { params })
       if (Array.isArray(response.data)) {
         setDevices(response.data)
-        setTotalItems(response.data.length)
+        setError('')
         return
       }
       setDevices(Array.isArray(response.data?.content) ? response.data.content : [])
-      setTotalItems(response.data?.totalElements ?? 0)
+      setError('')
+    } catch (err) {
+      setDevices([])
+      setError(err?.response?.data?.message || 'Devices could not be loaded.')
     } finally {
       setLoading(false)
     }
@@ -42,13 +40,9 @@ function DevicesPage() {
 
   useEffect(() => {
     const timeout = setTimeout(() => {
-      fetchDevices(page, pageSize, search, region)
+      fetchDevices(search, region)
     }, 250)
     return () => clearTimeout(timeout)
-  }, [page, pageSize, search, region])
-
-  useEffect(() => {
-    setPage(1)
   }, [search, region])
 
   if (loading) {
@@ -57,6 +51,11 @@ function DevicesPage() {
 
   return (
     <section className="space-y-4">
+      {error && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {error}
+        </div>
+      )}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 md:flex-row md:items-center">
         <input type="text" placeholder="Search by IMEI, model, OS, region, version" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none ring-purple-500 focus:ring-2 dark:border-slate-600 dark:bg-slate-800" />
 
@@ -101,16 +100,6 @@ function DevicesPage() {
             )}
           </tbody>
         </table>
-        <Pagination
-          totalItems={totalItems}
-          page={page}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size)
-            setPage(1)
-          }}
-        />
       </div>
     </section>
   )

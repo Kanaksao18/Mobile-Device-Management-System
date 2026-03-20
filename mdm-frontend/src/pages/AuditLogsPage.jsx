@@ -9,6 +9,7 @@ function AuditLogsPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [totalItems, setTotalItems] = useState(0)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const fetchAudit = async () => {
@@ -25,10 +26,16 @@ function AuditLogsPage() {
         if (Array.isArray(response.data)) {
           setRows(response.data)
           setTotalItems(response.data.length)
+          setError('')
           return
         }
         setRows(Array.isArray(response.data?.content) ? response.data.content : [])
         setTotalItems(response.data?.totalElements ?? 0)
+        setError('')
+      } catch (err) {
+        setRows([])
+        setTotalItems(0)
+        setError(err?.response?.data?.message || 'Audit logs could not be loaded.')
       } finally {
         setLoading(false)
       }
@@ -40,7 +47,13 @@ function AuditLogsPage() {
   if (loading) return <LoadingSpinner label="Loading audit logs..." />
 
   return (
-    <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <section className="space-y-4">
+      {error && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {error}
+        </div>
+      )}
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       <table className="min-w-full text-sm">
         <thead className="bg-slate-50 dark:bg-slate-800/80">
           <tr>
@@ -73,6 +86,7 @@ function AuditLogsPage() {
           setPage(1)
         }}
       />
+      </div>
     </section>
   )
 }

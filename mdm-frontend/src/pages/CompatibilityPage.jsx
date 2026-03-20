@@ -24,6 +24,7 @@ function CompatibilityPage() {
   const [totalItems, setTotalItems] = useState(0)
   const [fromFilter, setFromFilter] = useState('')
   const [toFilter, setToFilter] = useState('')
+  const [error, setError] = useState('')
 
   const fetchData = useCallback(async (
     currentPage = page,
@@ -54,6 +55,11 @@ function CompatibilityPage() {
         setRows(Array.isArray(compatibilityRes.data?.content) ? compatibilityRes.data.content : [])
         setTotalItems(compatibilityRes.data?.totalElements ?? 0)
       }
+      setError('')
+    } catch (err) {
+      setRows([])
+      setTotalItems(0)
+      setError(err?.response?.data?.message || 'Compatibility data could not be loaded.')
     } finally {
       setLoading(false)
     }
@@ -145,6 +151,11 @@ function CompatibilityPage() {
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
         <h3 className="text-base font-semibold">Compatibility Matrix</h3>
+        {error && (
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {error}
+          </div>
+        )}
         <div className="mt-4 flex flex-col gap-2 md:flex-row">
           <input
             type="text"
